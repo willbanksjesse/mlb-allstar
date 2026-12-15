@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DiamondIQ: Modern baseball intelligence platform</title>
-<meta name="claude:search" content="DiamondIQ is an interactive baseball analytics site on what separates MLB All-Stars and Silver Slugger winners from other hitters, built on 3,973 player-seasons from 2015 to 2024. Tabs cover the awards and methodology, the stats that matter most, the model's biggest snubs and surprises, a simulator where you enter a stat line, and takeaways with limitations and real-world uses. Dark navy sports-editorial look with crimson highlights, a night stadium header, scatter plots, odds bars, a decision tree and ROC curves.">
+<meta name="claude:search" content="DiamondIQ is an interactive baseball analytics site on what separates MLB All-Stars and Silver Slugger winners from other hitters, built on 3,973 player-seasons from 2015 to 2024. Tabs cover the awards and methodology, the stats that matter most, the model's biggest snubs and surprises, a simulator where you enter a stat line, and takeaways with limitations and real-world uses. Dark navy sports-editorial look with crimson highlights, a night ballpark photo header, scatter plots, odds bars, a decision tree and ROC curves.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -48,8 +48,8 @@ button,select,input{font:inherit;color:inherit}a{color:var(--ss)}
 
 <style>
 .hero{position:relative;min-height:clamp(420px,56vh,560px);display:flex;align-items:flex-end;overflow:hidden;background:#060d1b}
-.hero svg.stad{position:absolute;inset:0;width:100%;height:100%}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,20,38,0) 35%,rgba(11,20,38,.82) 78%,#0B1426)}
+.hero img.stad{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 65%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,20,38,.65) 0%,rgba(11,20,38,.25) 45%,rgba(11,20,38,0) 70%),linear-gradient(180deg,rgba(11,20,38,.1) 0%,rgba(11,20,38,.15) 45%,rgba(11,20,38,.8) 85%,#0B1426 100%)}
 .hero .wrap{position:relative;z-index:1;width:100%;padding-bottom:34px}
 .hero h1{font-size:clamp(52px,8.5vw,104px);line-height:.92;margin:0 0 14px;max-width:12ch}
 .hero p{font-size:18px;color:#dfe5ee;max-width:52ch}
@@ -59,24 +59,7 @@ button,select,input{font:inherit;color:inherit}a{color:var(--ss)}
 .btn:hover{filter:brightness(1.12)}
 </style>
 <section class="hero">
- <svg class="stad" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <defs>
-   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040a16"/><stop offset=".55" stop-color="#0e1d36"/><stop offset="1" stop-color="#1b3155"/></linearGradient>
-   <radialGradient id="glow"><stop offset="0" stop-color="#fffbe8" stop-opacity=".75"/><stop offset=".25" stop-color="#cfe0ff" stop-opacity=".25"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></radialGradient>
-   <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e7d45"/><stop offset="1" stop-color="#1b5a32"/></linearGradient>
-   <pattern id="crowd" width="7" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="6" fill="#0d1a2f"/><circle cx="2" cy="3" r="1.3" fill="#2a3d5c"/><circle cx="5.5" cy="1.5" r="1" fill="#3b2a3a"/></pattern>
-   <pattern id="stripe" width="120" height="10" patternUnits="userSpaceOnUse"><rect width="60" height="10" fill="#ffffff" opacity=".05"/></pattern>
-  </defs>
-  <rect width="1200" height="520" fill="url(#sky)"/>
-  <g id="lights"></g>
-  <path d="M0 250 Q600 175 1200 250 L1200 400 L0 400Z" fill="url(#crowd)"/>
-  <path d="M0 250 Q600 175 1200 250" fill="none" stroke="#2b3f60" stroke-width="3"/>
-  <path d="M0 330 Q600 268 1200 330 L1200 345 Q600 285 0 345Z" fill="#0a1426"/>
-  <path d="M-40 345 Q600 282 1240 345 L1240 520 L-40 520Z" fill="url(#grass)"/>
-  <path d="M-40 345 Q600 282 1240 345 L1240 520 L-40 520Z" fill="url(#stripe)"/>
-  <path d="M330 520 Q600 400 870 520Z" fill="#8a5a3a" opacity=".85"/>
-  <path d="M470 520 L600 452 L730 520Z" fill="#2e7d45"/>
- </svg>
+ <img class="stad" src="hero.jpg" srcset="hero-sm.jpg 1000w, hero.jpg 1427w" sizes="100vw" alt="" fetchpriority="high">
  <div class="wrap">
   <div class="kick">Baseball intelligence / 2015–2024</div>
   <h1>What makes an All-Star?</h1>
@@ -528,12 +511,7 @@ const tip=$('#tip');
 const showTip=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-250)+'px';tip.style.top=(e.clientY+14)+'px'};
 const hideTip=()=>tip.style.opacity=0;
 
-/* stadium lights */
-{let h='';[[120,70],[330,40],[870,40],[1080,70]].forEach(([x,y])=>{
- h+=`<circle cx="${x}" cy="${y+12}" r="190" fill="url(#glow)"/><rect x="${x-46}" y="${y}" width="92" height="26" rx="3" fill="#0b1426"/>`;
- for(let r=0;r<2;r++)for(let c=0;c<8;c++)h+=`<circle cx="${x-38+c*11}" cy="${y+7+r*11}" r="4" fill="#fffdf2"/>`;
- h+=`<rect x="${x-3}" y="${y+26}" width="6" height="${260-y}" fill="#0b1426"/>`});
- $('#lights').innerHTML=h}
+
 
 /* tabs */
 const tabs=['methodology','findings','hits-misses','simulator','takeaways'];
@@ -544,7 +522,7 @@ const route=()=>{const h=location.hash.slice(1);const cur=tabs.includes(h)?h:tab
 addEventListener('hashchange',route);
 route();scrollTo(0,0);
 
-fetch('data.json?v=6',{cache:'no-cache'}).then(r=>r.json()).then(D=>{window._D=D;init(D)}).catch(()=>{
+fetch('data.json?v=7',{cache:'no-cache'}).then(r=>r.json()).then(D=>{window._D=D;init(D)}).catch(()=>{
  $('.lede .panel').insertAdjacentHTML('beforeend','<p class="small">Could not load data.json. If you opened this file directly, serve the folder instead (for example <code>python -m http.server</code>) or view it on GitHub Pages.</p>')});
 
 let D,P,drawAll=()=>{};
