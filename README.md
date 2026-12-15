@@ -1,11 +1,14 @@
-# What Makes an MLB All-Star?
+# DiamondIQ: Modern baseball intelligence platform
 
-Interactive companion to our MIT 5032 final project (University of Oklahoma). It uses 3,973 MLB hitter-seasons (2015–2024, 2020 excluded) to show which stats separate All-Stars and Silver Slugger winners from everyone else.
+**Live site: https://willbanksjesse.github.io/mlb-allstar/**
+
+Interactive companion to our MIT 5742 group project (Price College of Business, University of Oklahoma, Prof. Heshan Sun): what makes an MLB All-Star? It uses 3,973 MLB hitter-seasons (2015–2024, 2020 excluded) to show which stats separate All-Stars and Silver Slugger winners from everyone else.
 
 **Tabs**
-- **How we did it**: data cleaning, predictors, class imbalance, model tuning, test-set metrics, confusion matrices, ROC curves
-- **What stats matter**: award rate by OPS+ band, logistic-regression odds multipliers, decision-tree feature importance, the full depth-4 tree, and a scatter explorer for every season
-- **Try your own stats**: enter a stat line (or load any real season) and get each award's predicted chance, the decision-tree path, and the most similar real seasons
+- **Methodology**: data cleaning, predictors, class imbalance, model tuning, test-set metrics, confusion matrices, ROC curves
+- **Findings**: award rate by OPS+ band, logistic-regression odds multipliers, decision-tree feature importance, the full depth-4 tree, and a scatter explorer for every season
+- **Simulator**: enter a stat line (or load any real season) and get each award's predicted chance, the decision-tree path, and the most similar real seasons
+- **Takeaways**: conclusions, the power-vs-patience finding, why precision is low, limitations, real-world uses, next steps and sources
 
 **Files**
 - `index.html`: the whole site (uses D3 from cdnjs)
