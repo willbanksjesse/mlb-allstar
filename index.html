@@ -544,7 +544,7 @@ const route=()=>{const h=location.hash.slice(1);const cur=tabs.includes(h)?h:tab
 addEventListener('hashchange',route);
 route();scrollTo(0,0);
 
-fetch('data.json').then(r=>r.json()).then(D=>{window._D=D;init(D)}).catch(()=>{
+fetch('data.json?v=6',{cache:'no-cache'}).then(r=>r.json()).then(D=>{window._D=D;init(D)}).catch(()=>{
  $('.lede .panel').insertAdjacentHTML('beforeend','<p class="small">Could not load data.json. If you opened this file directly, serve the folder instead (for example <code>python -m http.server</code>) or view it on GitHub Pages.</p>')});
 
 let D,P,drawAll=()=>{};
