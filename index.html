@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What makes an MLB All-Star?</title>
+<meta name="claude:search" content="An interactive data story on what separates MLB All-Stars and Silver Slugger winners from other hitters, built on 3,973 player-seasons from 2015 to 2024. Three tabs walk through the method, the stats that matter most, and a calculator where you enter a stat line and get each award's predicted chance. Sports-report look with a sky-blue header, scatter plots, odds bars, a decision tree and ROC curves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--mut:light-dark(#53647a,#97a8bc);--line:light-dark(#dbe4ee,#22364d);--card:light-dark(#f2f7fb,#11223a);--sky:light-dark(#4fb3e8,#16507e);--acc:light-dark(#d95d0a,#ff8a33);--as:light-dark(#257de0,#338ced);--ss:light-dark(#f47230,#e76624);--dot:light-dark(#b9c6d4,#3a4e66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .4em}
+h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}.small{font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+html{scroll-padding-top:64px}.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--sky);color:#10223a;padding:28px 0 32px}
+:root[data-theme=dark] .hero,.hero{color:light-dark(#10223a,#eef5fb)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;margin-bottom:14px}
+.kick{font-weight:600;font-size:14px;margin-bottom:10px;opacity:.85}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-top:20px}
+.figs b{display:block;font:600 clamp(28px,3.4vw,40px)/1 Outfit,sans-serif}
+.figs span{font-size:14px}
+.heroviz{background:var(--bg);color:var(--ink);border-radius:14px;padding:14px 14px 8px}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <div class="kick">MIT 5032 final project · MLB batting, 2015–2024</div>
+   <h1>OPS+ and playing time decide who becomes an All-Star</h1>
+   <p>We trained decision trees and logistic regressions on every qualified hitter-season to see which stats separate award winners from everyone else.</p>
+   <div class="figs" id="figs">
+    <div><b>3,973</b><span>player-seasons (2020 excluded)</span></div>
+    <div><b>10.3%</b><span>made the All-Star team</span></div>
+    <div><b>4.1%</b><span>won a Silver Slugger</span></div>
+    <div><b>0.93</b><span>All-Star model AUC on unseen data</span></div>
+   </div>
+  </div>
+  <div class="heroviz">
+   <div class="small mut" style="margin:0 4px 4px">Every season, by OPS+ and plate appearances: <b style="color:var(--as)">●</b> All-Star, <b style="color:var(--dot)">●</b> everyone else. Dashed lines are the decision tree's first two splits.</div>
+   <svg id="hero" style="width:100%;height:clamp(300px,40vw,420px);display:block" role="img" aria-label="Scatter of OPS+ against plate appearances; All-Stars cluster above OPS+ 107 with 375+ PA"></svg>
+  </div>
+ </div>
+</header>
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:6px;overflow-x:auto}
+nav.tabs a{flex:none;padding:14px 16px;min-height:48px;color:var(--mut);text-decoration:none;font:600 16px Outfit,sans-serif;border-bottom:3px solid transparent}
+nav.tabs a[aria-current]{color:var(--ink);border-color:var(--acc)}
+section.tab{padding:40px 0 56px}section.tab[hidden]{display:none}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:14px;padding:20px}
+.block{margin-top:44px}
+.lead{font-size:18px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:6px 0 12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:8px 10px;border-radius:8px;max-width:240px;opacity:0;z-index:20;line-height:1.4}
+</style>
+<nav class="tabs" aria-label="Sections"><div class="wrap">
+ <a href="#how-we-did-it">How we did it</a>
+ <a href="#what-matters">What stats matter</a>
+ <a href="#try-your-stats">Try your own stats</a>
+</div></nav>
+<div class="tip" id="tip"></div>
+
+<!-- ============ TAB 1 ============ -->
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step b{font:600 34px/1 Outfit,sans-serif;display:block;margin:4px 0 6px}
+.step .bar{height:10px;border-radius:5px;background:var(--line);margin:10px 0 8px;overflow:hidden}
+.step .bar i{display:block;height:100%;background:var(--as);border-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+.chip b{font-weight:600}
+.hb{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.hb .t{height:18px;background:var(--line);border-radius:4px;position:relative}
+.hb .t i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut)}
+.cm{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:4px;font-size:13px;text-align:center}
+.cm div{padding:10px 4px;border-radius:6px}
+.cm .h{color:var(--mut);padding:4px}
+.cm b{display:block;font:600 22px Outfit,sans-serif}
+.note{border-left:4px solid var(--acc);background:var(--card);padding:14px 18px;border-radius:0 10px 10px 0}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+<section class="tab" id="how-we-did-it"><div class="wrap">
+ <h2>From a raw Kaggle file to two award models</h2>
+ <p class="lead">Each row is one hitter's season from Baseball-Reference. We cleaned it, turned counting stats into rates, and trained two kinds of classifier per award.</p>
+
+ <h3 class="block">1 · Cleaning the data</h3>
+ <div class="steps">
+  <div class="card step"><span class="mut small">Raw rows</span><b>4,502</b><div class="bar"><i style="width:100%"></i></div>36 columns, 2015–2024</div>
+  <div class="card step"><span class="mut small">Traded players de-duplicated</span><b>4,254</b><div class="bar"><i style="width:94.5%"></i></div>Kept the season-total (2TM/3TM) row, dropped the per-team rows</div>
+  <div class="card step"><span class="mut small">2020 removed</span><b>3,973</b><div class="bar"><i style="width:88.3%"></i></div>60-game season with no All-Star Game</div>
+ </div>
+
+ <h3 class="block">2 · Seven predictors, two targets</h3>
+ <div class="grid2">
+  <div class="card">
+   <p class="small mut" style="margin-bottom:10px">Player profile</p>
+   <div class="chips"><span class="chip"><b>PA</b> plate appearances</span><span class="chip"><b>Age</b></span><span class="chip"><b>OPS+</b> park- and league-adjusted offense, 100 = average</span></div>
+   <p class="small mut" style="margin:16px 0 10px">Rates per 100 plate appearances, so part-timers compare fairly</p>
+   <div class="chips"><span class="chip"><b>HR%</b> home runs</span><span class="chip"><b>BB%</b> walks</span><span class="chip"><b>K%</b> strikeouts</span><span class="chip"><b>SB%</b> stolen bases</span></div>
+  </div>
+  <div class="card">
+   <p class="small mut" style="margin-bottom:6px">Targets: 1 if the Awards column lists the award, else 0. Winners are rare, which shapes everything that follows.</p>
+   <div class="hb"><span>All-Star</span><span class="t"><i style="width:10.3%;background:var(--as)"></i></span><span class="v">10.3%</span></div>
+   <div class="hb"><span>Silver Slugger</span><span class="t"><i style="width:4.1%;background:var(--ss)"></i></span><span class="v">4.1%</span></div>
+   <p class="small" style="margin:12px 0 0">A model that always says "no" would be 90–96% accurate and useless, so we judged models on recall, precision and F1 too.</p>
+  </div>
+ </div>
+
+ <h3 class="block">3 · Training: 67/33 stratified split, then fixing the imbalance</h3>
+ <p>The first models were accurate but missed most winners. Two changes fixed that: <b>class_weight="balanced"</b> (missing a real winner costs more) and <b>max_depth=4</b> on the tree (the untuned tree grew about 20 levels deep and overfit).</p>
+ <div class="legend"><span><i style="background:var(--dot)"></i>First try</span><span><i style="background:var(--as)"></i>Tuned</span></div>
+ <div class="grid2" id="recallbars"></div>
+
+ <h3 class="block">4 · How the tuned models score on the 1,312 test seasons</h3>
+ <div class="scroll"><table id="mtable"></table></div>
+ <div class="grid2 block" style="margin-top:28px">
+  <div><h3>Confusion matrices, logistic regression</h3><div class="grid2" id="cms" style="gap:16px"></div></div>
+  <div><h3>ROC curves, logistic regression</h3>
+   <svg id="roc" style="width:100%;height:300px;display:block" role="img" aria-label="ROC curves for both award models, well above the diagonal"></svg></div>
+ </div>
+ <div class="note block" style="margin-top:28px" id="aucnote"></div>
+</div></section>
+
+<!-- ============ TAB 2 ============ -->
+<style>
+.odds{font-size:14px}
+.orow{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.otrack{position:relative;height:34px}
+.otrack .c{position:absolute;top:-6px;bottom:-6px;width:1px;background:var(--mut)}
+.otrack .b{position:absolute;height:14px;border-radius:4px}
+.otrack .b.a{top:1px}.otrack .b.s{top:18px}
+.otrack .l{position:absolute;font-size:12px;line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.oaxis{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-left:calc(5.5em + 10px)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctrls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:44px;font-size:16px}
+.bands{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:230px;margin-top:8px}
+.band{display:flex;gap:3px;align-items:end;height:100%;position:relative}
+.band i{flex:1;border-radius:4px 4px 0 0;position:relative}
+.band i span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;font-style:normal;white-space:nowrap;padding-bottom:2px}
+.blab{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;font-size:12px;color:var(--mut);text-align:center;border-top:1px solid var(--mut);padding-top:6px}
+</style>
+<section class="tab" id="what-matters" hidden><div class="wrap">
+ <h2>Hitting quality and playing time do almost all the work</h2>
+ <p class="lead">Both models agree: OPS+ and plate appearances dominate. Home runs add a lift for the Silver Slugger. Walks, strikeouts and age barely move the needle once those are known.</p>
+
+ <h3 class="block">Award rate climbs steeply past an OPS+ of 120</h3>
+ <div class="legend"><span><i style="background:var(--as)"></i>All-Star</span><span><i style="background:var(--ss)"></i>Silver Slugger</span></div>
+ <div class="bands" id="bands"></div>
+ <div class="blab" id="blab"></div>
+ <p class="small mut" style="margin-top:8px">Share of seasons in each OPS+ band that won the award. Below an OPS+ of 80, only 3 of 1,105 seasons made an All-Star team.</p>
+
+ <div class="grid2 block">
+  <div>
+   <h3>Effect of a one-standard-deviation increase</h3>
+   <p class="small mut">Logistic regression odds multiplier, log scale. Right of the line raises the odds of winning, left lowers them.</p>
+   <div class="legend"><span><i style="background:var(--as)"></i>All-Star</span><span><i style="background:var(--ss)"></i>Silver Slugger</span></div>
+   <div class="odds" id="odds"></div>
+   <div class="oaxis"><span>×0.4</span><span>×1</span><span>×4</span><span>×15</span></div>
+  </div>
+  <div>
+   <h3>What the decision trees split on</h3>
+   <p class="small mut">Share of each tree's information gain that came from each stat.</p>
+   <div class="legend"><span><i style="background:var(--as)"></i>All-Star</span><span><i style="background:var(--ss)"></i>Silver Slugger</span></div>
+   <div id="imp"></div>
+  </div>
+ </div>
+
+ <h3 class="block">The decision tree, step by step</h3>
+ <div class="ctrls"><div class="seg" id="treeseg"><button aria-pressed="true" data-k="as">All-Star tree</button><button aria-pressed="false" data-k="ss">Silver Slugger tree</button></div>
+ <span class="small mut">Upper branch = condition true. Each box shows how many of the 3,973 seasons land there and what share won.</span></div>
+ <div class="scroll card" style="padding:12px"><svg id="tree" style="display:block" role="img" aria-label="Depth-4 decision tree"></svg></div>
+
+ <h3 class="block">Explore every season</h3>
+ <div class="ctrls">
+  <label>Across <select id="sx"></select></label>
+  <label>Up <select id="sy"></select></label>
+  <div class="seg" id="aseg"><button aria-pressed="true" data-k="11">All-Stars</button><button aria-pressed="false" data-k="12">Silver Sluggers</button></div>
+ </div>
+ <div class="card" style="padding:12px"><svg id="explore" style="width:100%;height:440px;display:block" role="img" aria-label="Scatter of all seasons with award winners highlighted"></svg></div>
+</div></section>
+
+<!-- ============ TAB 3 ============ -->
+<style>
+.calc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+@media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
+.field{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:10px 0}
+.field label{font-weight:500;font-size:15px}.field label small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.field input[type=number]{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;min-height:44px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.presets button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:44px}
+.presets button:hover{border-color:var(--acc)}
+#search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;min-height:44px}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:500px){.res{grid-template-columns:minmax(0,1fr)}}
+.big{font:600 clamp(44px,6vw,64px)/1 Outfit,sans-serif;margin:8px 0}
+.meter{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;border-radius:6px;transition:width .25s}
+.verdict{font-weight:600}
+.path{list-style:none;padding:0;margin:0;font-size:14px}
+.path li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.path li b{font-weight:600}
+.ctr{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.ctr .t{position:relative;height:16px}
+.ctr .t .c{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mut)}
+.ctr .t i{position:absolute;top:0;bottom:0;border-radius:4px}
+.ctr .v{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<section class="tab" id="try-your-stats" hidden><div class="wrap">
+ <h2>Plug in a stat line, see what the models think</h2>
+ <p class="lead">Enter a season (or load a real one) and both logistic models score it instantly. The tree path shows the same season through the decision tree's eyes.</p>
+ <div class="calc">
+  <div class="card">
+   <p class="small mut" style="margin:0 0 4px">Quick picks</p>
+   <div class="presets" id="presets"></div>
+   <p class="small mut" style="margin:14px 0 4px">Or load any season from the data</p>
+   <input id="search" list="plist" placeholder="Type a player, e.g. Freddie Freeman" autocomplete="off">
+   <datalist id="plist"></datalist>
+   <div id="fields" style="margin-top:12px"></div>
+   <p class="small mut" id="ratesline" style="margin:8px 0 0"></p>
+  </div>
+  <div>
+   <div class="res">
+    <div class="card"><span class="mut small">All-Star chance</span><div class="big" id="pAS">–</div><div class="meter"><i id="mAS" style="background:var(--as)"></i></div><div class="verdict" id="vAS"></div></div>
+    <div class="card"><span class="mut small">Silver Slugger chance</span><div class="big" id="pSS">–</div><div class="meter"><i id="mSS" style="background:var(--ss)"></i></div><div class="verdict" id="vSS"></div></div>
+   </div>
+   <p class="small mut" style="margin:10px 0 0">Chance is the logistic regression output adjusted back to the real winner rate (the balanced weights used in training inflate raw scores). The cutoff is the project's tuned model, which casts a wide net on purpose: it catches about 85–94% of real winners but also flags many near-misses.</p>
+   <div class="grid2" style="margin-top:20px">
+    <div class="card"><h3>Why: push vs. a median hitter</h3>
+     <div class="seg" id="ctrseg" style="margin:4px 0 10px"><button aria-pressed="true" data-k="as">All-Star</button><button aria-pressed="false" data-k="ss">Silver Slugger</button></div>
+     <div id="ctr"></div><p class="small mut" style="margin:8px 0 0">Change in log-odds from each stat compared with a median season at the same baseline. Right helps, left hurts.</p></div>
+    <div class="card"><h3>All-Star tree path</h3><ul class="path" id="path"></ul></div>
+   </div>
+   <div class="card" style="margin-top:20px"><h3>Most similar real seasons</h3><div class="scroll"><table id="sim"></table></div></div>
+  </div>
+ </div>
+</div></section>
+
+<style>
+footer{background:var(--sky);color:light-dark(#10223a,#eef5fb);padding:28px 0;font-size:14px}
+footer a{color:inherit}
+</style>
+<footer><div class="wrap">
+ <b>What Makes an MLB All-Star?</b> · MIT 5032, University of Oklahoma · Eric Blanchard, Luke Wright, Thea Massi, Jesse Willbanks, Erin Perry, Sean Stroud<br>
+ Data: Baseball-Reference.com via Kaggle (FernandezC, 2025). Models: scikit-learn decision tree (entropy, depth 4) and logistic regression, balanced class weights, 67/33 stratified split, random_state=100.
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(v,d=1)=>(v*100).toFixed(d)+'%';
+const LBL={PA:'PA',Age:'Age','OPS+':'OPS+',HR_pct:'HR%',BB_pct:'BB%',K_pct:'K%',SB_pct:'SB%'};
+const tip=$('#tip');
+const showTip=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;const x=Math.min(e.clientX+14,innerWidth-250);tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px'};
+const hideTip=()=>tip.style.opacity=0;
+
+/* tabs */
+const tabs=['how-we-did-it','what-matters','try-your-stats'];
+const route=()=>{const h=location.hash.slice(1);const cur=tabs.includes(h)?h:tabs[0];
+ tabs.forEach(t=>$('#'+t).hidden=t!==cur);
+ $$('nav.tabs a').forEach(a=>a.getAttribute('href')==='#'+cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(window._D) requestAnimationFrame(drawAll)};
+addEventListener('hashchange',()=>{route();const n=$('nav.tabs');if(scrollY>n.offsetTop)n.scrollIntoView()});
+$$('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{if(location.hash===a.getAttribute('href'))e.preventDefault()}));
+route();scrollTo(0,0);
+
+fetch('data.json').then(r=>r.json()).then(D=>{window._D=D;init(D)}).catch(()=>{
+ document.querySelector('.heroviz').insertAdjacentHTML('beforeend','<p class="small">Could not load data.json. If you opened this file directly, serve the folder instead (for example <code>python -m http.server</code>) or view it on GitHub Pages.</p>')});
+
+let D, P, drawAll=()=>{};
+function init(d){D=d;P=d.pts;
+ $('#figs').children[3].querySelector('b').textContent=D.models.as.auc_prob.toFixed(2);
+ buildHow();buildMatters();buildCalc();
+ drawAll=()=>{drawHero();drawRoc();drawTree();drawExplore()};
+ drawAll();
+ let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(drawAll,120)}).observe(document.body);
+}
+
+/* ---------- generic scatter ---------- */
+function scatter(svg,xk,yk,hk,opts={}){
+ const el=svg.node?svg.node():svg; if(!el.clientWidth) return;
+ const W=el.clientWidth,H=el.clientHeight,m={t:10,r:12,b:38,l:46};
+ const s=d3.select(el);s.selectAll('*').remove();
+ const xi=IDX[xk],yi=IDX[yk];
+ const x=d3.scaleLinear().domain(d3.extent(P,p=>p[xi])).nice().range([m.l,W-m.r]);
+ const y=d3.scaleLinear().domain(d3.extent(P,p=>p[yi])).nice().range([H-m.b,m.t]);
+ const mut=css('--mut'),line=css('--line');
+ const gx=s.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3,W/90)).tickSize(-(H-m.t-m.b)));
+ const gy=s.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W-m.l-m.r)));
+ [gx,gy].forEach(g=>{g.select('.domain').remove();g.selectAll('line').attr('stroke',line);g.selectAll('text').attr('fill',mut).attr('font-size',12)});
+ s.append('text').attr('x',W-m.r).attr('y',H-6).attr('text-anchor','end').attr('fill',mut).attr('font-size',12).text(NAMES[xk]);
+ s.append('text').attr('x',m.l+4).attr('y',m.t+12).attr('fill',mut).attr('font-size',12).text(NAMES[yk]);
+ if(opts.lines) opts.lines(s,x,y);
+ const col=hk===12?css('--ss'):css('--as'),dot=css('--dot'),bg=css('--bg');
+ const base=P.filter(p=>!p[hk]),win=P.filter(p=>p[hk]);
+ s.append('g').selectAll('circle').data(base).join('circle').attr('cx',p=>x(p[xi])).attr('cy',p=>y(p[yi])).attr('r',2.6).attr('fill',dot).attr('opacity',.7);
+ s.append('g').selectAll('circle').data(win).join('circle').attr('cx',p=>x(p[xi])).attr('cy',p=>y(p[yi])).attr('r',4).attr('fill',col).attr('stroke',bg).attr('stroke-width',1);
+ const all=base.concat(win);
+ const del=d3.Delaunay.from(all,p=>x(p[xi]),p=>y(p[yi]));
+ const ring=s.append('circle').attr('r',7).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',2).attr('opacity',0);
+ s.append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b).attr('fill','transparent')
+  .on('pointermove',e=>{const [mx,my]=d3.pointer(e);const p=all[del.find(mx,my)];if(!p)return;
+   ring.attr('cx',x(p[xi])).attr('cy',y(p[yi])).attr('opacity',1);
+   const aw=[p[11]?'All-Star':'',p[12]?'Silver Slugger':''].filter(Boolean).join(' · ')||'No award';
+   showTip(e,`<b>${esc(p[0])}</b> ${p[1]} ${esc(p[2])}<br>OPS+ ${p[5]} · ${p[3]} PA · ${p[10]} HR<br>${aw}`)})
+  .on('pointerleave',()=>{ring.attr('opacity',0);hideTip()});
+}
+const IDX={PA:3,Age:4,'OPS+':5,HR_pct:6,BB_pct:7,K_pct:8,SB_pct:9};
+const NAMES={PA:'Plate appearances',Age:'Age','OPS+':'OPS+',HR_pct:'HR per 100 PA',BB_pct:'BB per 100 PA',K_pct:'K per 100 PA',SB_pct:'SB per 100 PA'};
+
+function drawHero(){
+ const t=D.models.as.tree;
+ scatter(d3.select('#hero'),'PA','OPS+',11,{lines:(s,x,y)=>{
+  const a=css('--acc');
+  s.append('line').attr('x1',x.range()[0]).attr('x2',x.range()[1]).attr('y1',y(t.t)).attr('y2',y(t.t)).attr('stroke',a).attr('stroke-width',2).attr('stroke-dasharray','6 4');
+  s.append('line').attr('x1',x(t.r.t)).attr('x2',x(t.r.t)).attr('y1',y(t.t)).attr('y2',y.range()[1]).attr('stroke',a).attr('stroke-width',2).attr('stroke-dasharray','6 4');
+  s.append('text').attr('x',x.range()[0]+4).attr('y',y(t.t)+15).attr('stroke',css('--bg')).attr('stroke-width',4).attr('paint-order','stroke').attr('fill',a).attr('font-size',12).attr('font-weight',600).text('OPS+ '+t.t);
+  s.append('text').attr('x',x(t.r.t)+5).attr('y',y.range()[1]+14).attr('fill',a).attr('font-size',12).attr('font-weight',600).text(Math.round(t.r.t)+' PA');
+ }});
+}
+
+/* ---------- TAB 1 ---------- */
+function buildHow(){
+ const M=D.models;
+ const row=(name,a,b,k)=>`<div class="hb"><span>${name}</span><span class="t"><i style="width:${a*100}%;background:var(--dot)"></i></span><span class="v">${pct(a,0)}</span></div>
+  <div class="hb"><span></span><span class="t"><i style="width:${b*100}%;background:var(--as)"></i></span><span class="v">${pct(b,0)}</span></div>`;
+ $('#recallbars').innerHTML=[['as','All-Star'],['ss','Silver Slugger']].map(([k,n])=>`<div class="card"><h3>${n}: share of real winners caught (recall)</h3>
+  ${row('Decision tree',M[k].dt_raw.rec,M[k].dt.rec)}${row('Logistic reg.',M[k].lr_raw.rec,M[k].lr.rec)}</div>`).join('');
+ const cols=[['acc','Accuracy'],['prec','Precision'],['rec','Recall'],['spec','Specificity'],['f1','F1']];
+ $('#mtable').innerHTML=`<thead><tr><th>Model</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>AUC</th></tr></thead><tbody>`+
+  [['as','All-Star'],['ss','Silver Slugger']].flatMap(([k,n])=>[['dt','Decision tree'],['lr','Logistic regression']].map(([m,mn])=>
+   `<tr><td>${n} · ${mn}</td>${cols.map(c=>`<td>${M[k][m][c[0]].toFixed(3)}</td>`).join('')}<td>${m==='lr'?M[k].auc_prob.toFixed(3):'—'}</td></tr>`)).join('')+'</tbody>';
+ const ac=css('--as');
+ $('#cms').innerHTML=[['as','All-Star'],['ss','Silver Slugger']].map(([k,n])=>{const [tn,fp,fn,tp]=M[k].lr.cm;const mx=tn;
+  const c=(v,good)=>`<div style="background:color-mix(in srgb,var(--as) ${Math.max(8,Math.round(Math.sqrt(v/mx)*40))}%,var(--bg))"><b>${v}</b>${good}</div>`;
+  return `<div><p class="small" style="margin:0 0 6px;font-weight:600">${n}</p><div class="cm"><span></span><span class="h">Pred. no</span><span class="h">Pred. yes</span>
+   <span class="h" style="align-self:center">Actual no</span>${c(tn,'correct')}${c(fp,'false alarm')}
+   <span class="h" style="align-self:center">Actual yes</span>${c(fn,'missed')}${c(tp,'caught')}</div></div>`}).join('');
+ $('#aucnote').innerHTML=`<b>Heads-up on AUC.</b> The notebook computed AUROC from the 0/1 predictions (${M.as.auc_labels.toFixed(3)} All-Star, ${M.ss.auc_labels.toFixed(3)} Silver Slugger). AUC is meant to be computed from predicted probabilities; done that way it is <b>${M.as.auc_prob.toFixed(3)}</b> and <b>${M.ss.auc_prob.toFixed(3)}</b>. The ROC curves above use probabilities, which is also how the notebook's own RocCurveDisplay draws them.`;
+}
+function drawRoc(){
+ const el=$('#roc');if(!el.clientWidth)return;const W=el.clientWidth,H=el.clientHeight,m={t:26,r:16,b:38,l:44};
+ const s=d3.select(el);s.selectAll('*').remove();
+ const x=d3.scaleLinear([0,1],[m.l,W-m.r]),y=d3.scaleLinear([0,1],[H-m.b,m.t]),mut=css('--mut'),line=css('--line');
+ const gx=s.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(5).tickSize(-(H-m.t-m.b)));
+ const gy=s.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r)));
+ [gx,gy].forEach(g=>{g.select('.domain').remove();g.selectAll('line').attr('stroke',line);g.selectAll('text').attr('fill',mut).attr('font-size',12)});
+ s.append('text').attr('x',W-m.r).attr('y',H-6).attr('text-anchor','end').attr('fill',mut).attr('font-size',12).text('False alarm rate');
+ s.append('text').attr('x',m.l-30).attr('y',12).attr('fill',mut).attr('font-size',12).text('Winners caught');
+ s.append('line').attr('x1',x(0)).attr('y1',y(0)).attr('x2',x(1)).attr('y2',y(1)).attr('stroke',mut).attr('stroke-dasharray','4 4');
+ s.append('text').attr('x',x(.62)).attr('y',y(.55)).attr('fill',mut).attr('font-size',12).text('Random guess');
+ [['as','--as',.42],['ss','--ss',.30]].forEach(([k,c,ly])=>{const r=D.models[k].roc;
+  s.append('path').attr('d',d3.line().x(d=>x(d[0])).y(d=>y(d[1]))(r)).attr('fill','none').attr('stroke',css(c)).attr('stroke-width',2.5);
+  s.append('text').attr('x',x(.3)).attr('y',y(ly)).attr('fill',css('--ink')).attr('font-size',13).attr('font-weight',600)
+   .text(`${k==='as'?'All-Star':'Silver Slugger'} · AUC ${D.models[k].auc_prob.toFixed(2)}`);
+  s.append('rect').attr('x',x(.3)-16).attr('y',y(ly)-10).attr('width',10).attr('height',10).attr('rx',2).attr('fill',css(c));
+ });
+}
+
+/* ---------- TAB 2 ---------- */
+function buildMatters(){
+ const B=D.opsbins,mx=.75;
+ const lb=['under 60','60–80','80–100','100–120','120–140','140–160','160+'];
+ $('#bands').innerHTML=B.map(b=>`<div class="band" title="${b[0]} seasons">
+   <i style="height:${Math.max(.6,b[1]/mx*100)}%;background:var(--as)"><span>${pct(b[1],0)}</span></i>
+   <i style="height:${Math.max(.6,b[2]/mx*100)}%;background:var(--ss)"><span>${pct(b[2],0)}</span></i></div>`).join('');
+ $('#blab').innerHTML=B.map((b,i)=>`<span>${lb[i]}<br>n=${b[0].toLocaleString()}</span>`).join('');
+ const F=D.features,lo=Math.log(.35),hi=Math.log(16),pos=v=>(Math.log(v)-lo)/(hi-lo)*100,c1=pos(1);
+ const order=[...F].sort((a,b)=>Math.abs(Math.log(D.models.ss.odds[b]))+Math.abs(Math.log(D.models.as.odds[b]))-Math.abs(Math.log(D.models.ss.odds[a]))-Math.abs(Math.log(D.models.as.odds[a])));
+ $('#odds').innerHTML=order.map(f=>`<div class="orow"><b>${LBL[f]}</b><div class="otrack"><span class="c" style="left:${c1}%"></span>`+
+  [['as','a'],['ss','s']].map(([k,cl])=>{const v=D.models[k].odds[f],p=pos(v),l=Math.min(p,c1),w=Math.abs(p-c1);
+   const lab=v>=1?`left:calc(${p}% + 4px)`:`right:calc(${100-p}% + 4px)`;
+   return `<span class="b ${cl}" style="left:${l}%;width:${Math.max(w,.4)}%;background:var(--${k})"></span><span class="l" style="${lab};top:${cl==='a'?1:18}px">×${v<1.95?v.toFixed(2):v.toFixed(1)}</span>`}).join('')+`</div></div>`).join('');
+ $('.oaxis').innerHTML=[.4,1,4,15].map(v=>`<span style="position:absolute;left:${pos(v)}%;transform:translateX(-50%)">×${v}</span>`).join('');
+ $('.oaxis').style.cssText+='position:relative;height:18px;display:block';
+ const imp=[...F].sort((a,b)=>D.models.as.imp[b]+D.models.ss.imp[b]-D.models.as.imp[a]-D.models.ss.imp[a]);
+ $('#imp').innerHTML=imp.map(f=>`<div class="hb" style="grid-template-columns:4em minmax(0,1fr) 3.5em"><b>${LBL[f]}</b><span class="t"><i style="width:${D.models.as.imp[f]*100}%;background:var(--as)"></i></span><span class="v">${pct(D.models.as.imp[f],0)}</span></div>
+  <div class="hb" style="grid-template-columns:4em minmax(0,1fr) 3.5em;margin-top:-2px;margin-bottom:12px"><span></span><span class="t"><i style="width:${D.models.ss.imp[f]*100}%;background:var(--ss)"></i></span><span class="v">${pct(D.models.ss.imp[f],0)}</span></div>`).join('');
+ const opt=Object.keys(NAMES).map(k=>`<option value="${k}">${NAMES[k]}</option>`).join('');
+ $('#sx').innerHTML=opt;$('#sy').innerHTML=opt;$('#sx').value='HR_pct';$('#sy').value='OPS+';
+ ['#sx','#sy'].forEach(s=>$(s).addEventListener('change',drawExplore));
+ seg('#aseg',drawExplore);seg('#treeseg',drawTree);
+}
+function seg(sel,cb){$$(sel+' button').forEach(b=>b.addEventListener('click',()=>{$$(sel+' button').forEach(o=>o.setAttribute('aria-pressed',o===b));cb()}))}
+const segVal=sel=>$(sel+' button[aria-pressed=true]').dataset.k;
+function drawExplore(){scatter(d3.select('#explore'),$('#sx').value,$('#sy').value,+segVal('#aseg'))}
+
+function drawTree(){
+ const k=segVal('#treeseg'),T=D.models[k].tree,el=$('#tree');if(!el.parentNode.clientWidth)return;
+ const root=d3.hierarchy(T,d=>d.f?[d.l,d.r]:null);
+ const leaves=root.leaves().length,bw=170,bh=54,gapY=10,W=Math.max(el.parentNode.clientWidth-24,5*bw+4*40),H=leaves*(bh+gapY);
+ d3.tree().nodeSize([bh+gapY,(W-bw)/root.height]).separation(()=>1)(root);
+ const x0=d3.min(root.descendants(),d=>d.x);root.each(d=>d.x-=x0);
+ const s=d3.select(el).attr('width',W).attr('height',d3.max(root.descendants(),d=>d.x)+bh+4);s.selectAll('*').remove();
+ const col=css('--'+k),ink=css('--ink'),mut=css('--mut'),bg=css('--bg'),line=css('--line'),acc=css('--acc');
+ s.append('g').selectAll('path').data(root.links()).join('path')
+  .attr('d',l=>`M${l.source.y+bw},${l.source.x+bh/2}C${l.source.y+bw+20},${l.source.x+bh/2} ${l.target.y-20},${l.target.x+bh/2} ${l.target.y},${l.target.x+bh/2}`)
+  .attr('fill','none').attr('stroke',line).attr('stroke-width',2);
+ const g=s.append('g').selectAll('g').data(root.descendants()).join('g').attr('transform',d=>`translate(${d.y},${d.x})`);
+ g.append('rect').attr('width',bw).attr('height',bh).attr('rx',8).attr('fill',bg).attr('stroke',d=>d.data.f?line:col).attr('stroke-width',d=>d.data.f?1:2);
+ g.append('rect').attr('x',8).attr('y',bh-12).attr('width',bw-16).attr('height',5).attr('rx',2.5).attr('fill',line);
+ g.append('rect').attr('x',8).attr('y',bh-12).attr('width',d=>(bw-16)*(d.data.n?d.data.w/d.data.n:0)).attr('height',5).attr('rx',2.5).attr('fill',col);
+ g.append('text').attr('x',8).attr('y',18).attr('fill',ink).attr('font-size',13).attr('font-weight',600)
+  .text(d=>d.data.f?`${LBL[d.data.f]} ≤ ${d.data.t}?`:`Leaf: ${pct(d.data.n?d.data.w/d.data.n:0,0)} won`);
+ g.append('text').attr('x',8).attr('y',34).attr('fill',mut).attr('font-size',12).text(d=>`${d.data.n.toLocaleString()} seasons · ${d.data.w} won`);
+ g.filter(d=>d.parent).append('text').attr('x',-6).attr('y',bh/2+4).attr('text-anchor','end').attr('font-size',11).attr('fill',mut)
+  .text(d=>d.parent.children[0]===d?'yes':'no');
+}
+
+/* ---------- TAB 3 ---------- */
+const FIELDS=[
+ {k:'PA',l:'Plate appearances',min:100,max:750,st:1},
+ {k:'Age',l:'Age',min:19,max:43,st:1},
+ {k:'OPS',l:'OPS+',sub:'100 = league avg',min:0,max:230,st:1},
+ {k:'HR',l:'Home runs',min:0,max:65,st:1},
+ {k:'BB',l:'Walks',min:0,max:150,st:1},
+ {k:'SO',l:'Strikeouts',min:0,max:230,st:1},
+ {k:'SB',l:'Stolen bases',min:0,max:80,st:1}];
+let S={PA:600,Age:28,OPS:120,HR:25,BB:55,SO:130,SB:8};
+function buildCalc(){
+ try{const s=JSON.parse(localStorage.getItem('mlb-calc'));if(s&&s.PA)S=s}catch(e){}
+ $('#fields').innerHTML=FIELDS.map(f=>`<div class="field"><label for="n_${f.k}">${f.l}${f.sub?`<small>${f.sub}</small>`:''}</label>
+  <input type="range" id="r_${f.k}" min="${f.min}" max="${f.max}" step="${f.st}" aria-label="${f.l}">
+  <input type="number" id="n_${f.k}" min="0" step="${f.st}" inputmode="numeric"></div>`).join('');
+ FIELDS.forEach(f=>{const r=$('#r_'+f.k),n=$('#n_'+f.k);
+  r.addEventListener('input',()=>{S[f.k]=+r.value;n.value=r.value;calc()});
+  n.addEventListener('input',()=>{if(n.value==='')return;S[f.k]=+n.value;r.value=n.value;calc()})});
+ const find=(n,y)=>P.find(p=>p[0]===n&&p[1]===y);
+ const pre=[['Aaron Judge',2024],['Shohei Ohtani',2024],['Freddie Freeman',2023],['Esteury Ruiz',2023]].map(([n,y])=>find(n,y)).filter(Boolean);
+ const med=D.medians;
+ const presets=[...pre.map(p=>({n:`${p[0].split(' ').slice(-1)[0]} '${String(p[1]).slice(2)}`,p})),
+  {n:'Median regular',s:{PA:600,Age:Math.round(med.Age),OPS:Math.round(med['OPS+']),HR:Math.round(med.HR_pct*6),BB:Math.round(med.BB_pct*6),SO:Math.round(med.K_pct*6),SB:Math.round(med.SB_pct*6)}}];
+ $('#presets').innerHTML=presets.map((p,i)=>`<button data-i="${i}">${esc(p.n)}</button>`).join('');
+ $$('#presets button').forEach(b=>b.addEventListener('click',()=>{const p=presets[+b.dataset.i];p.p?load(p.p):(S={...p.s},sync())}));
+ const labs=P.map(p=>`${p[0]} · ${p[1]} · ${p[2]}`);
+ $('#plist').innerHTML=labs.map(l=>`<option value="${esc(l)}">`).join('');
+ $('#search').addEventListener('change',e=>{const i=labs.indexOf(e.target.value);if(i>=0){load(P[i]);e.target.blur()}});
+ seg('#ctrseg',calc);
+ sync();
+}
+function load(p){S={PA:p[3],Age:p[4],OPS:p[5],HR:Math.round(p[6]*p[3]/100),BB:Math.round(p[7]*p[3]/100),SO:Math.round(p[8]*p[3]/100),SB:Math.round(p[9]*p[3]/100)};sync()}
+function sync(){FIELDS.forEach(f=>{$('#r_'+f.k).value=S[f.k];$('#n_'+f.k).value=S[f.k]});calc()}
+const feat=()=>{const pa=Math.max(1,S.PA);return {PA:S.PA,Age:S.Age,'OPS+':S.OPS,HR_pct:S.HR/pa*100,BB_pct:S.BB/pa*100,K_pct:S.SO/pa*100,SB_pct:S.SB/pa*100}};
+const sig=z=>1/(1+Math.exp(-z));
+function score(k,x){const m=D.models[k];let z=m.intercept;for(const f of D.features)z+=m.coef[f]*x[f];return {raw:sig(z),real:sig(z-m.shift)}}
+function calc(){
+ try{localStorage.setItem('mlb-calc',JSON.stringify(S))}catch(e){}
+ const x=feat();
+ $('#ratesline').textContent=`Per 100 PA: ${x.HR_pct.toFixed(1)} HR · ${x.BB_pct.toFixed(1)} BB · ${x.K_pct.toFixed(1)} K · ${x.SB_pct.toFixed(1)} SB`;
+ [['as','AS','All-Star'],['ss','SS','Silver Slugger']].forEach(([k,K,n])=>{const r=score(k,x);
+  $('#p'+K).textContent=r.real<.001?'<0.1%':pct(r.real,r.real<.1?1:0);
+  $('#m'+K).style.width=(r.real*100)+'%';
+  $('#v'+K).textContent=r.raw>=.5?`Above the tuned model's cutoff`:`Below the tuned model's cutoff`;
+  $('#v'+K).style.color=r.raw>=.5?`var(--acc)`:'var(--mut)'});
+ const k=segVal('#ctrseg'),m=D.models[k],med=D.medians;
+ const c=D.features.map(f=>[f,m.coef[f]*(x[f]-med[f])]),mx=Math.max(2,...c.map(d=>Math.abs(d[1])));
+ $('#ctr').innerHTML=c.map(([f,v])=>{const w=Math.abs(v)/mx*50;return `<div class="ctr"><b>${LBL[f]}</b><span class="t"><span class="c"></span><i style="${v>=0?'left:50%':`left:${50-w}%`};width:${w}%;background:var(--${k});opacity:${v>=0?1:.55}"></i></span><span class="v">${v>=0?'+':'−'}${Math.abs(v).toFixed(2)}</span></div>`}).join('');
+ let n=D.models.as.tree,steps=[];
+ while(n.f){const v=x[n.f],yes=v<=n.t;steps.push(`<li><span>${LBL[n.f]} ${v.toFixed(n.f==='PA'||n.f==='Age'||n.f==='OPS+'?0:1)} ${yes?'≤':'>'} ${n.t}</span><span class="mut">${yes?'yes':'no'}</span></li>`);n=yes?n.l:n.r}
+ const lr=n.n?n.w/n.n:0;
+ steps.push(`<li><b>Lands with ${n.n.toLocaleString()} real seasons</b><b style="color:var(--as)">${pct(lr,0)} were All-Stars</b></li>`);
+ $('#path').innerHTML=steps.join('');
+ const sd=D.std,dist=p=>D.features.reduce((a,f,i)=>a+((p[3+i]-x[f])/sd[f])**2,0);
+ const near=P.map(p=>[dist(p),p]).sort((a,b)=>a[0]-b[0]).slice(0,6);
+ $('#sim').innerHTML=`<thead><tr><th>Season</th><th>PA</th><th>OPS+</th><th>HR</th><th>Awards</th></tr></thead><tbody>`+near.map(([d,p])=>
+  `<tr><td>${esc(p[0])} '${String(p[1]).slice(2)}</td><td>${p[3]}</td><td>${p[5]}</td><td>${p[10]}</td><td>${[p[11]?'<span style="color:var(--as);font-weight:600">All-Star</span>':'',p[12]?'<span style="color:var(--ss);font-weight:600">Silver Slugger</span>':''].filter(Boolean).join(' · ')||'<span class="mut">none</span>'}</td></tr>`).join('')+'</tbody>';
+}
+}
+</script>
+</body>
+</html>
