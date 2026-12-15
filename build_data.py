@@ -70,3 +70,19 @@ out['opsbins']=df.groupby(b,observed=True).agg(n=('AllStar','size'),as_=('AllSta
 print(out['opsbins'])
 json.dump(out,open('data.json','w'),separators=(',',':'),default=float)
 import os;print(os.path.getsize('data.json'))
+
+# ---- Exploratory data analysis (matches HeatMapEDA.ipynb) ----
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+from statsmodels.tools.tools import add_constant
+cols=F+['AllStar','SilverSlugger']
+cm=df[cols].corr()
+yr=df.groupby('Year')[['PA','HR','BB','SO','SB']].sum()
+by=df.groupby(['Year','AllStar'])[['OPS+','PA','HR_pct']].mean().unstack('AllStar')
+Xv=add_constant(df[F])
+out['eda']={'cols':cols,'corr':cm.round(3).values.tolist(),
+ 'years':[int(y) for y in yr.index],
+ 'rates':{k:(yr[c]/yr['PA']*100).round(3).tolist() for k,c in [('HR_pct','HR'),('BB_pct','BB'),('K_pct','SO'),('SB_pct','SB')]},
+ 'asOps':by[('OPS+',1)].round(1).tolist(),'otOps':by[('OPS+',0)].round(1).tolist(),
+ 'vif':{f:round(variance_inflation_factor(Xv.values,i+1),2) for i,f in enumerate(F)}}
+json.dump(out,open('data.json','w'),separators=(',',':'),default=float)
+print('eda added')

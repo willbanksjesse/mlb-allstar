@@ -12,6 +12,7 @@ Interactive companion to our MIT 5742 group project (Price College of Business, 
 
 **Files**
 - `index.html`: the whole site (uses D3 from cdnjs)
+- `HeatMapEDA.ipynb`: exploratory data analysis (correlation heatmap, VIF check, year-by-year trends)
 - `data.json`: model coefficients, tree, metrics and every player-season, exported from the project notebook with scikit-learn (same split and `random_state=100`)
 
 **Run locally**: `python -m http.server` in this folder, then open http://localhost:8000. Opening index.html directly will not load data.json.

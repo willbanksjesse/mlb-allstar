@@ -179,12 +179,33 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut
   </div>
  </div>
 
- <h3 class="block"><span class="secno">03</span>Training: 67/33 stratified split, then fixing the imbalance</h3>
+ <h3 class="block"><span class="secno">03</span>Exploring the data first</h3>
+ <p>Before modeling, we checked how the predictors relate to each other and to the awards, and how hitting changed across the decade.</p>
+ <div class="grid2" style="align-items:start">
+  <div class="card"><h3>Correlation heatmap</h3>
+   <p class="small mut" style="margin:0 0 12px">Pearson r. Crimson = move together, blue = move opposite.</p>
+   <div class="scroll"><div class="hm" id="hm"></div></div>
+   <p class="small" style="margin:12px 0 0">OPS+ (<span class="mono">0.43</span>) and PA (<span class="mono">0.40</span>) correlate most with All-Star selection; age is <span class="mono">0.00</span>. Every predictor's VIF is under 3 (highest: OPS+ at <span class="mono" id="vifmax"></span>), so overlap is low enough to read each coefficient on its own.</p>
+  </div>
+  <div>
+   <div class="card"><h3>All-Stars pull further ahead</h3>
+    <p class="small mut" style="margin:0 0 6px">Average OPS+ by season</p>
+    <svg id="gapchart" style="width:100%;height:220px;display:block" role="img" aria-label="All-Star average OPS+ rises from about 125 to 137 while everyone else stays near 92"></svg>
+    <p class="small" style="margin:8px 0 0">The OPS+ gap between All-Stars and everyone else widened from about <span class="mono">32</span> points in 2015 to <span class="mono">46</span> in 2024.</p>
+   </div>
+  </div>
+ </div>
+ <h3 style="margin-top:32px">How league hitting changed, 2015–2024</h3>
+ <p class="small mut" style="margin:0 0 12px">PA-weighted league rates per 100 plate appearances. 2020 is excluded.</p>
+ <div class="minis" id="minis"></div>
+ <p class="small" style="margin:12px 0 0">Strikeouts rose almost every year. Home runs peaked in 2019. Stolen bases jumped in 2023 after MLB's rule changes (bigger bases, pickoff limits). Walk rates stayed in a narrow band.</p>
+
+ <h3 class="block"><span class="secno">04</span>Training: 67/33 stratified split, then fixing the imbalance</h3>
  <p>The first models were accurate but missed most winners. Two changes fixed that: <code>class_weight="balanced"</code>, which makes missing a real winner cost more, and <code>max_depth=4</code> on the tree. The untuned tree grew about 20 levels deep and overfit.</p>
  <div class="legend"><span><i style="background:var(--dot)"></i>First try</span><span><i style="background:var(--as)"></i>Tuned, All-Star</span><span><i style="background:var(--ss)"></i>Tuned, Silver Slugger</span></div>
  <div class="grid2" id="recallbars"></div>
 
- <h3 class="block"><span class="secno">04</span>How the tuned models score on 1,312 unseen seasons</h3>
+ <h3 class="block"><span class="secno">05</span>How the tuned models score on 1,312 unseen seasons</h3>
  <div class="scroll"><table id="mtable"></table></div>
  <div class="grid2" style="margin-top:32px">
   <div><h3>Confusion matrices, logistic regression</h3><div class="grid2" id="cms" style="gap:16px"></div></div>
@@ -194,6 +215,16 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut
  <div class="note" style="margin-top:32px" id="aucnote"></div>
 </div></section>
 
+<style>
+.hm{display:grid;grid-template-columns:5.2em repeat(9,minmax(34px,1fr));gap:2px;font:11.5px "IBM Plex Mono",monospace;min-width:420px}
+.hm div{text-align:center;padding:7px 0;border-radius:3px}
+.hm .rl{text-align:right;padding-right:6px;color:var(--mut);font-family:Inter,sans-serif}
+.hm .cl{color:var(--mut);font-family:Inter,sans-serif;font-size:11px;padding:4px 0}
+.minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.minis .card{padding:14px 14px 6px}.minis h4{margin:0;font:600 18px "Barlow Condensed",sans-serif}
+.minis svg{width:100%;height:130px;display:block}
+</style>
 <!-- ============ FINDINGS ============ -->
 <style>
 .orow{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -356,7 +387,7 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
  <div class="grid2 block" style="align-items:center">
   <div>
    <h3><span class="secno">02</span>Power beats patience</h3>
-   <p>Even with OPS+ held constant, home run rate pushes award odds up and walk rate pushes them down. Two hitters with the same overall production are treated differently if one gets there with homers. The effect is strongest for the Silver Slugger, where each extra home run per 100 PA raises the odds by about <b class="mono">43%</b>.</p>
+   <p>Among hitters with the same OPS+, home run rate pushes award odds up and walk rate pushes them down: two hitters with the same overall production are treated differently if one gets there with homers. On its own, walk rate still correlates positively with awards (<span class="mono">r = 0.17</span>), because good hitters walk more. The penalty only shows up once overall production is held fixed. The effect is strongest for the Silver Slugger, where each extra home run per 100 PA raises the odds by about <b class="mono">43%</b>.</p>
   </div>
   <div class="card">
    <p class="small mut" style="margin:0 0 8px">Odds change per +1 per 100 PA, other stats held fixed</p>
@@ -447,8 +478,8 @@ fetch('data.json').then(r=>r.json()).then(D=>{window._D=D;init(D)}).catch(()=>{
 
 let D,P,drawAll=()=>{};
 function init(d){D=d;P=d.pts;
- buildHow();buildMatters();buildCalc();buildTake();
- drawAll=()=>{drawHero();drawRoc();drawTree();drawExplore()};
+ buildHow();buildEda();buildMatters();buildCalc();buildTake();
+ drawAll=()=>{drawHero();drawRoc();drawTree();drawExplore();drawEda()};
  drawAll();
  let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(drawAll,120)}).observe(document.body);
 }
@@ -526,6 +557,45 @@ function drawRoc(){
   s.append('text').attr('x',x(.3)).attr('y',y(ly)).attr('fill',css('--ink')).attr('font-size',13).attr('font-weight',600)
    .text(`${k==='as'?'All-Star':'Silver Slugger'} · AUC ${D.models[k].auc_prob.toFixed(2)}`);
  });
+}
+
+/* ---------- EDA ---------- */
+const SHORT={PA:'PA',Age:'Age','OPS+':'OPS+',HR_pct:'HR%',BB_pct:'BB%',K_pct:'K%',SB_pct:'SB%',AllStar:'AS',SilverSlugger:'SS'};
+const LONG={...SHORT,AllStar:'All-Star',SilverSlugger:'Silver Slg.'};
+function buildEda(){
+ const E=D.eda,n=E.cols.length;let h='<div></div>'+E.cols.map(c=>`<div class="cl">${SHORT[c]}</div>`).join('');
+ for(let i=0;i<n;i++){h+=`<div class="rl">${LONG[E.cols[i]]}</div>`;
+  for(let j=0;j<n;j++){if(j>i){h+='<div></div>';continue}
+   const r=E.corr[i][j],a=Math.round(Math.abs(r)*85),c=r>=0?'#C8102E':'#4f7fc0';
+   h+=`<div style="background:color-mix(in srgb,${c} ${i===j?30:a}%,#0f1c31)" title="${LONG[E.cols[i]]} × ${LONG[E.cols[j]]}: r = ${r.toFixed(2)}">${i===j?'':r.toFixed(2)}</div>`}}
+ $('#hm').innerHTML=h;$('#vifmax').textContent=Math.max(...Object.values(E.vif)).toFixed(2);
+ const M=[['HR_pct','Home runs'],['BB_pct','Walks'],['K_pct','Strikeouts'],['SB_pct','Stolen bases']];
+ $('#minis').innerHTML=M.map(([k,n])=>`<div class="card"><h4>${n}</h4><svg data-k="${k}" role="img" aria-label="${n} per 100 PA by season"></svg></div>`).join('');
+}
+function line2(el,series,opt={}){
+ if(!el.clientWidth)return;const W=el.clientWidth,H=el.clientHeight,m={t:12,r:opt.r||10,b:22,l:34};
+ const s=d3.select(el);s.selectAll('*').remove();
+ const yrs=d3.range(2015,2025),Y=D.eda.years;
+ const pts=series.map(se=>yrs.map(y=>{const i=Y.indexOf(y);return i<0?null:se.v[i]}));
+ const all=pts.flat().filter(v=>v!=null),pad=(d3.max(all)-d3.min(all))*.15||1;
+ const x=d3.scaleLinear([2015,2024],[m.l,W-m.r]),y=d3.scaleLinear([d3.min(all)-pad,d3.max(all)+pad],[H-m.b,m.t]).nice();
+ const mut=css('--mut'),line=css('--line');
+ s.append('rect').attr('x',x(2019.5)).attr('width',x(2020.5)-x(2019.5)).attr('y',m.t).attr('height',H-m.t-m.b).attr('fill',line).attr('opacity',.5);
+ const gy=s.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(W-m.l-m.r)));
+ const gx=s.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).tickValues(W>260?[2015,2018,2021,2024]:[2015,2024]).tickFormat(d3.format('d')).tickSize(0).tickPadding(6));
+ [gx,gy].forEach(g=>{g.select('.domain').remove();g.selectAll('line').attr('stroke',line);g.selectAll('text').attr('fill',mut).attr('font-size',10.5).attr('font-family',MONO)});
+ series.forEach((se,k)=>{const d=yrs.map((yy,i)=>[yy,pts[k][i]]);
+  s.append('path').attr('d',d3.line().defined(p=>p[1]!=null).x(p=>x(p[0])).y(p=>y(p[1]))(d)).attr('fill','none').attr('stroke',se.c).attr('stroke-width',2.2);
+  s.append('g').selectAll('circle').data(d.filter(p=>p[1]!=null)).join('circle').attr('cx',p=>x(p[0])).attr('cy',p=>y(p[1])).attr('r',3).attr('fill',se.c);
+  if(se.label){const last=d[d.length-1];s.append('text').attr('x',x(last[0])+6).attr('y',y(last[1])+4).attr('fill',css('--ink')).attr('font-size',12).text(se.label)}
+  const ov=s.append('g');
+  d.filter(p=>p[1]!=null).forEach(p=>ov.append('circle').attr('cx',x(p[0])).attr('cy',y(p[1])).attr('r',10).attr('fill','transparent')
+   .on('pointermove',e=>showTip(e,`${p[0]} · ${se.label||''} <b>${p[1].toFixed(opt.dp??2)}</b>`)).on('pointerleave',hideTip));
+ });
+}
+function drawEda(){
+ $$('#minis svg').forEach(el=>line2(el,[{v:D.eda.rates[el.dataset.k],c:css('--ss')}],{r:18}));
+ line2($('#gapchart'),[{v:D.eda.asOps,c:css('--asd'),label:'All-Stars'},{v:D.eda.otOps,c:css('--dot'),label:'Others'}],{r:64,dp:1});
 }
 
 /* ---------- FINDINGS ---------- */
