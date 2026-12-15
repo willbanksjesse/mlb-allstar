@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DiamondIQ: Modern baseball intelligence platform</title>
-<meta name="claude:search" content="DiamondIQ is an interactive baseball analytics site on what separates MLB All-Stars and Silver Slugger winners from other hitters, built on 3,973 player-seasons from 2015 to 2024. Tabs cover the methodology, the stats that matter most, a simulator where you enter a stat line, and takeaways with limitations and real-world uses. Dark navy sports-editorial look with crimson highlights, a night stadium header, scatter plots, odds bars, a decision tree and ROC curves.">
+<meta name="claude:search" content="DiamondIQ is an interactive baseball analytics site on what separates MLB All-Stars and Silver Slugger winners from other hitters, built on 3,973 player-seasons from 2015 to 2024. Tabs cover the awards and methodology, the stats that matter most, the model's biggest snubs and surprises, a simulator where you enter a stat line, and takeaways with limitations and real-world uses. Dark navy sports-editorial look with crimson highlights, a night stadium header, scatter plots, odds bars, a decision tree and ROC curves.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -33,14 +33,16 @@ button,select,input{font:inherit;color:inherit}a{color:var(--ss)}
 .top nav{display:flex;gap:2px;flex:1 1 0;justify-content:flex-end;overflow-x:auto}
 .top nav a{flex:none;color:var(--mut);text-decoration:none;font:600 17px "Barlow Condensed",sans-serif;padding:18px 12px;min-height:48px;border-bottom:3px solid transparent}
 .top nav a[aria-current]{color:var(--ink);border-color:var(--red)}
-@media(max-width:640px){.brand b{display:none}.top .wrap{gap:8px}.top nav{gap:0}.top nav a{padding:18px 7px;font-size:16px}}
+.top nav .sm{display:none}
+@media(max-width:820px){.brand b{display:none}}
+@media(max-width:640px){.top .wrap{gap:8px}.top nav{gap:0}.top nav a{padding:18px 7px;font-size:16px}.top nav .lg{display:none}.top nav .sm{display:inline}}
 </style>
 <header class="top"><div class="wrap">
  <a class="brand" href="#methodology" aria-label="DiamondIQ home">
   <svg width="30" height="30" viewBox="-56 -70 112 124" aria-hidden="true"><path d="M0 -51 L51 0 L0 51 L-51 0 Z" fill="none" stroke="#F5F3EE" stroke-width="7" stroke-linejoin="round"/><rect x="-26" y="2" width="12" height="20" rx="1" fill="#B8C5D6"/><rect x="-6" y="-12" width="12" height="34" rx="1" fill="#B8C5D6"/><rect x="14" y="-27" width="12" height="49" rx="1" fill="#C8102E"/></svg>
   <b>DIAMOND<span>IQ</span></b></a>
  <nav aria-label="Sections">
-  <a href="#methodology">Methodology</a><a href="#findings">Findings</a><a href="#simulator">Simulator</a><a href="#takeaways">Takeaways</a>
+  <a href="#methodology"><span class="lg">Methodology</span><span class="sm">Method</span></a><a href="#findings">Findings</a><a href="#hits-misses"><span class="lg">Hits &amp; Misses</span><span class="sm">Snubs</span></a><a href="#simulator"><span class="lg">Simulator</span><span class="sm">Try it</span></a><a href="#takeaways"><span class="lg">Takeaways</span><span class="sm">Recap</span></a>
  </nav>
 </div></header>
 
@@ -156,14 +158,31 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut
  <h2>From a raw Kaggle file to two award models</h2>
  <p class="lead">Each row is one hitter's season from Baseball-Reference. We cleaned the data, turned counting stats into rates, and trained two kinds of classifier for each award.</p>
 
- <h3 class="block"><span class="secno">01</span>Cleaning the data</h3>
+ <h3 class="block"><span class="secno">01</span>Awards 101: what we're predicting</h3>
+ <div class="aw">
+  <div class="card awc as"><span class="tag">Target 1</span><h3>All-Star</h3>
+   <p>A midseason honor. Fans pick the starting position players in a two-phase vote. Pitchers and reserves come from a ballot of players plus picks by the Commissioner's Office, which must make sure every team has at least one All-Star. Since 2022 the commissioner can also add "legacy" selections.</p>
+   <p class="awn"><b class="mono" data-c="AS"></b> All-Star hitter-seasons in our data</p></div>
+  <div class="card awc ss"><span class="tag">Target 2</span><h3>Silver Slugger</h3>
+   <p>An end-of-season award for the best hitter at each position in each league, including three outfielders, a DH and, since 2022, a utility player. Each team's manager and three coaches vote, and they can't vote for their own players.</p>
+   <p class="awn"><b class="mono" data-c="SS"></b> Silver Slugger seasons in our data</p></div>
+ </div>
+ <p class="small mut" style="margin:16px 0 10px">Also in the Awards column, and not modeled here</p>
+ <div class="aw3">
+  <div class="card"><h3>MVP</h3><p>Voted by the Baseball Writers' Association of America: two writers per city, 30 voters per league, ranking 10 players. "MVP-3" in the data means a 3rd-place finish.</p><p class="awn"><b class="mono" data-c="MVP"></b> seasons with MVP votes</p></div>
+  <div class="card"><h3>Gold Glove</h3><p>The top fielder at each position in each league. About 75% comes from managers' and coaches' votes, 25% from the SABR Defensive Index, a statistical defense rating.</p><p class="awn"><b class="mono" data-c="GG"></b> Gold Glove seasons</p></div>
+  <div class="card"><h3>Rookie of the Year</h3><p>Also a BBWAA vote, with 5-3-1 points for 1st through 3rd place. "ROY-2" means a 2nd-place finish.</p><p class="awn"><b class="mono" data-c="ROY"></b> seasons with ROY votes</p></div>
+ </div>
+ <p class="small" style="margin-top:12px">Why it matters: All-Stars are chosen by fans, players and the league in July. Silver Sluggers are chosen by managers and coaches in November. Different voters, different timing, and neither is a pure stat formula, which is why our models can't be perfect.</p>
+
+ <h3 class="block"><span class="secno">02</span>Cleaning the data</h3>
  <div class="steps">
   <div class="card step"><span class="mut small">Raw rows</span><b>4,502</b><div class="bar"><i style="width:100%"></i></div>36 columns, 2015–2024</div>
   <div class="card step"><span class="mut small">Traded players de-duplicated</span><b>4,254</b><div class="bar"><i style="width:94.5%"></i></div>Kept the season-total (2TM/3TM) row, dropped the per-team rows</div>
   <div class="card step"><span class="mut small">2020 removed</span><b>3,973</b><div class="bar"><i style="width:88.3%"></i></div>60-game season with no All-Star Game</div>
  </div>
 
- <h3 class="block"><span class="secno">02</span>Seven predictors, two targets</h3>
+ <h3 class="block"><span class="secno">03</span>Seven predictors, two targets</h3>
  <div class="grid2">
   <div class="card">
    <p class="small mut" style="margin-bottom:10px">Player profile</p>
@@ -179,7 +198,7 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut
   </div>
  </div>
 
- <h3 class="block"><span class="secno">03</span>Exploring the data first</h3>
+ <h3 class="block"><span class="secno">04</span>Exploring the data first</h3>
  <p>Before modeling, we checked how the predictors relate to each other and to the awards, and how hitting changed across the decade.</p>
  <div class="grid2" style="align-items:start">
   <div class="card"><h3>Correlation heatmap</h3>
@@ -200,12 +219,12 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut
  <div class="minis" id="minis"></div>
  <p class="small" style="margin:12px 0 0">Strikeouts rose almost every year. Home runs peaked in 2019. Stolen bases jumped in 2023 after MLB's rule changes (bigger bases, pickoff limits). Walk rates stayed in a narrow band.</p>
 
- <h3 class="block"><span class="secno">04</span>Training: 67/33 stratified split, then fixing the imbalance</h3>
+ <h3 class="block"><span class="secno">05</span>Training: 67/33 stratified split, then fixing the imbalance</h3>
  <p>The first models were accurate but missed most winners. Two changes fixed that: <code>class_weight="balanced"</code>, which makes missing a real winner cost more, and <code>max_depth=4</code> on the tree. The untuned tree grew about 20 levels deep and overfit.</p>
  <div class="legend"><span><i style="background:var(--dot)"></i>First try</span><span><i style="background:var(--as)"></i>Tuned, All-Star</span><span><i style="background:var(--ss)"></i>Tuned, Silver Slugger</span></div>
  <div class="grid2" id="recallbars"></div>
 
- <h3 class="block"><span class="secno">05</span>How the tuned models score on 1,312 unseen seasons</h3>
+ <h3 class="block"><span class="secno">06</span>How the tuned models score on 1,312 unseen seasons</h3>
  <div class="scroll"><table id="mtable"></table></div>
  <div class="grid2" style="margin-top:32px">
   <div><h3>Confusion matrices, logistic regression</h3><div class="grid2" id="cms" style="gap:16px"></div></div>
@@ -224,6 +243,15 @@ th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut
 @media(max-width:900px){.minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .minis .card{padding:14px 14px 6px}.minis h4{margin:0;font:600 18px "Barlow Condensed",sans-serif}
 .minis svg{width:100%;height:130px;display:block}
+</style>
+<style>
+.aw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.aw3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:860px){.aw,.aw3{grid-template-columns:minmax(0,1fr)}}
+.awc{border-top:4px solid var(--as)}.awc.ss{border-top-color:var(--ss)}
+.awc .tag{font:600 12px "IBM Plex Mono",monospace;color:var(--mut)}
+.aw p,.aw3 p{font-size:15px;color:#d5dce7}.aw3 .card{padding:18px}.aw3 h3{font-size:21px}
+.awn{margin:0;color:var(--mut)!important;font-size:14px!important}.awn b{color:var(--ink);font-size:20px;margin-right:4px}
 </style>
 <!-- ============ FINDINGS ============ -->
 <style>
@@ -286,6 +314,44 @@ select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);backgroun
   <div class="seg" id="aseg"><button aria-pressed="true" data-k="11">All-Stars</button><button aria-pressed="false" data-k="12">Silver Sluggers</button></div>
  </div>
  <div class="panel"><svg id="explore" style="width:100%;height:440px;display:block" role="img" aria-label="Scatter of all seasons with award winners highlighted"></svg></div>
+</div></section>
+
+<!-- ============ HITS & MISSES ============ -->
+<style>
+.hmstrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0 8px}
+@media(max-width:700px){.hmstrip{grid-template-columns:minmax(0,1fr)}}
+.hmstrip .card b{display:block;font:600 40px/1 "IBM Plex Mono",monospace;margin:6px 0 8px}
+.spots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:960px){.spots{grid-template-columns:minmax(0,1fr)}}
+.spot{display:flex;flex-direction:column;gap:10px}
+.spot .badge{align-self:flex-start;font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:3px 10px;border-radius:999px;background:var(--red);color:var(--ink)}
+.spot .badge.sur{background:var(--ss);color:var(--bg)}
+.spot h3{font-size:30px;margin:0}.spot .sub{color:var(--mut);font-size:14px;margin-top:-6px}
+.spot .vs{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.spot .vs b{font:600 40px/1 "IBM Plex Mono",monospace}.spot .vs span{font-size:14px;color:var(--mut)}
+.spot .chips{gap:6px}.spot .chip{font-size:13px;padding:4px 10px}
+.spot svg{width:100%;height:96px;display:block}
+.spot p{font-size:14.5px;margin:0;color:#d5dce7}
+.spot .won{font-size:13.5px;color:var(--mut)}.spot .won b{color:var(--ink);font-weight:600}
+</style>
+<section class="tab" id="hits-misses" hidden><div class="wrap">
+ <div class="kick">Hits &amp; Misses</div>
+ <h2>Where the numbers and the voters disagreed</h2>
+ <p class="lead">Every model is wrong somewhere, and the misses are where the story is. These are the seasons our All-Star model was most sure about and got wrong, scored with the same adjusted chance as the Simulator.</p>
+ <div class="hmstrip">
+  <div class="card"><span class="mut small">Snubs</span><b id="nsnub"></b>hitter-seasons the model gave a 50%+ All-Star chance that didn't make the team</div>
+  <div class="card"><span class="mut small">Surprises</span><b id="nsurp"></b>All-Star seasons the model gave less than a 10% chance</div>
+ </div>
+ <h3 class="block">Biggest snubs</h3>
+ <div class="spots" id="snubs"></div>
+ <h3 class="block">Biggest surprises</h3>
+ <div class="spots" id="surps"></div>
+ <p class="small mut" style="margin-top:12px">Sparklines show each player's OPS+ in every season in our data (2015–2024, 100+ PA); crimson dots are All-Star seasons, and the ringed dot is the spotlighted season.</p>
+
+ <h3 class="block">Find more</h3>
+ <div class="ctrls"><div class="seg" id="hmseg"><button aria-pressed="true" data-k="snub">Top 15 snubs</button><button aria-pressed="false" data-k="surp">Top 15 surprises</button></div></div>
+ <div class="scroll"><table id="hmtable"></table></div>
+ <div class="note" style="margin-top:24px"><b>What the misses have in common.</b> The snubs are mostly great hitters chosen against by the rules: one All-Star minimum per team, fan voting, a July deadline. The surprises are mostly catchers and veterans, valued for defense or legacy, neither of which is in our data. Both point to the same next step: add position, defense and first-half stats.</div>
 </div></section>
 
 <!-- ============ SIMULATOR ============ -->
@@ -426,6 +492,11 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
  <div class="refs">
   <p>Castrovince, A. (2026, July 9). <i>With voting over, here's how the All-Star teams are selected</i>. MLB.com. <a href="https://www.mlb.com/news/all-star-game-roster-rules-faq-c239654292">https://www.mlb.com/news/all-star-game-roster-rules-faq-c239654292</a></p>
   <p>FernandezC, J. (2025). <i>MLB batting data (2015–2024)</i> [Data set]. Kaggle. <a href="https://www.kaggle.com/datasets/josuefernandezc/mlb-hitting-data-2015-2024">https://www.kaggle.com/datasets/josuefernandezc/mlb-hitting-data-2015-2024</a></p>
+  <p>Major League Baseball. (n.d.). <i>All-Star ballot</i>. MLB.com glossary. <a href="https://www.mlb.com/glossary/miscellaneous/all-star-ballot">https://www.mlb.com/glossary/miscellaneous/all-star-ballot</a></p>
+  <p>Major League Baseball. (2022, July 8). <i>Albert Pujols, Miguel Cabrera to play in 2022 All-Star Game</i> [Press release]. <a href="https://www.mlb.com/press-release/press-release-albert-pujols-miguel-cabrera-to-play-in-2022-all-star-game">https://www.mlb.com/press-release/press-release-albert-pujols-miguel-cabrera-to-play-in-2022-all-star-game</a></p>
+  <p>Major League Baseball. (2022, November 11). <i>Silver Slugger Award winners announced</i> [Press release]. <a href="https://mlb.com/press-release/press-release-silver-slugger-award-winners-announced">https://mlb.com/press-release/press-release-silver-slugger-award-winners-announced</a></p>
+  <p>Baseball Writers' Association of America. (n.d.). <i>Voting FAQ</i>. <a href="https://bbwaa.com/voting-faq/">https://bbwaa.com/voting-faq/</a></p>
+  <p>Society for American Baseball Research. (n.d.). <i>SABR Defensive Index</i>. <a href="https://sabr.org/sdi">https://sabr.org/sdi</a></p>
   <p>Code and data for this site: <a href="https://github.com/willbanksjesse/mlb-allstar">github.com/willbanksjesse/mlb-allstar</a></p>
  </div>
 </div></section>
@@ -465,7 +536,7 @@ const hideTip=()=>tip.style.opacity=0;
  $('#lights').innerHTML=h}
 
 /* tabs */
-const tabs=['methodology','findings','simulator','takeaways'];
+const tabs=['methodology','findings','hits-misses','simulator','takeaways'];
 const route=()=>{const h=location.hash.slice(1);const cur=tabs.includes(h)?h:tabs[0];
  tabs.forEach(t=>$('#'+t).hidden=t!==cur);
  $$('.top nav a').forEach(a=>a.getAttribute('href')==='#'+cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
@@ -478,8 +549,8 @@ fetch('data.json').then(r=>r.json()).then(D=>{window._D=D;init(D)}).catch(()=>{
 
 let D,P,drawAll=()=>{};
 function init(d){D=d;P=d.pts;
- buildHow();buildEda();buildMatters();buildCalc();buildTake();
- drawAll=()=>{drawHero();drawRoc();drawTree();drawExplore();drawEda()};
+ buildHow();buildEda();buildMatters();buildHM();buildCalc();buildTake();
+ drawAll=()=>{drawHero();drawRoc();drawTree();drawExplore();drawEda();drawSparks()};
  drawAll();
  let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(drawAll,120)}).observe(document.body);
 }
@@ -640,6 +711,52 @@ function drawTree(){
   .text(d=>d.data.f?`${LBL[d.data.f]} ≤ ${d.data.t}?`:`Leaf: ${pct(d.data.n?d.data.w/d.data.n:0,0)} won`);
  g.append('text').attr('x',8).attr('y',34).attr('fill',mut).attr('font-size',12).text(d=>`${d.data.n.toLocaleString()} seasons · ${d.data.w} won`);
  g.filter(d=>d.parent).append('text').attr('x',-6).attr('y',bh/2+4).attr('text-anchor','end').attr('font-size',11).attr('fill',mut).text(d=>d.parent.children[0]===d?'yes':'no');
+}
+
+/* ---------- HITS & MISSES ---------- */
+const AWN={AS:'All-Star',SS:'Silver Slugger',GG:'Gold Glove'};
+const awText=a=>a?a.split(',').map(t=>{const [k,n]=t.split('-');return k==='MVP'?`MVP vote (${n}${['th','st','nd','rd'][(n%10<4&&(n<11||n>13))?n%10:0]})`:k==='ROY'?`ROY vote (${n}${['th','st','nd','rd'][n<4?+n:0]})`:AWN[k]||k}).join(' · '):'none';
+const SPOT={snub:[['Bryce Harper',2021,'Won the NL MVP and a Silver Slugger, yet wasn\'t an All-Star. All-Star rosters are set in July, and our model sees the full season, so a strong second half can look like a snub.'],
+  ['Joey Votto',2015,'Finished 3rd in NL MVP voting. More than 20 walks per 100 PA, the patient profile our models say voters reward least.'],
+  ['Brent Rooker',2024,'39 home runs and a Silver Slugger, so managers and coaches noticed him in November. The All-Star vote in July didn\'t.']],
+ surp:[['Miguel Cabrera',2022,'A legacy pick: the commissioner added him and Albert Pujols as special selections under a rule new in 2022. No stat line could predict that.'],
+  ['Jose Trevino',2022,'A catcher with an 89 OPS+ who won a Gold Glove that year. His value was defense, which isn\'t in our data.'],
+  ['Yadier Molina',2021,'Another catcher, with an 84 OPS+. Catchers are picked partly for defense and reputation, which a hitting-only model can\'t see.']]};
+function buildHM(){
+ $('#nsnub').textContent=P.filter(p=>!p[11]&&p[14]>=.5).length;
+ $('#nsurp').textContent=P.filter(p=>p[11]&&p[14]<.1).length;
+ $$('[data-c]').forEach(e=>e.textContent=D.awardCounts[e.dataset.c]);
+ const card=(kind,[n,y,note])=>{const p=P.find(q=>q[0]===n&&q[1]===y);if(!p)return'';
+  return `<div class="card spot"><span class="badge ${kind==='surp'?'sur':''}">${kind==='snub'?'Snub':'Surprise'}</span>
+  <h3>${esc(n)}</h3><div class="sub">${y} · ${esc(p[2])}</div>
+  <div class="vs"><b>${pct(p[14],p[14]<.1?1:0)}</b><span>model All-Star chance<br>Actual: <b style="font:600 14px Inter;color:${p[11]?'var(--redt)':'var(--ink)'}">${p[11]?'All-Star':'Not selected'}</b></span></div>
+  <div class="chips"><span class="chip"><b>${p[3]}</b> PA</span><span class="chip"><b>${p[5]}</b> OPS+</span><span class="chip"><b>${p[10]}</b> HR</span><span class="chip"><b>${p[7].toFixed(1)}</b> BB%</span></div>
+  <div class="won">Awards that season: <b>${esc(awText(p[15]))}</b></div>
+  <svg data-n="${esc(n)}" data-y="${y}" role="img" aria-label="${esc(n)} OPS+ by season"></svg>
+  <p>${note}</p></div>`};
+ $('#snubs').innerHTML=SPOT.snub.map(s=>card('snub',s)).join('');
+ $('#surps').innerHTML=SPOT.surp.map(s=>card('surp',s)).join('');
+ const table=()=>{const k=segVal('#hmseg');
+  const L=k==='snub'?P.filter(p=>!p[11]).sort((a,b)=>b[14]-a[14]):P.filter(p=>p[11]).sort((a,b)=>a[14]-b[14]);
+  $('#hmtable').innerHTML=`<thead><tr><th>Season</th><th>Team</th><th>PA</th><th>OPS+</th><th>HR</th><th>Model chance</th><th>Other awards</th></tr></thead><tbody>`+
+   L.slice(0,15).map(p=>`<tr><td>${esc(p[0])} '${String(p[1]).slice(2)}</td><td>${esc(p[2])}</td><td>${p[3]}</td><td>${p[5]}</td><td>${p[10]}</td><td>${pct(p[14],p[14]<.1?1:0)}</td><td style="font-family:Inter,sans-serif">${esc(awText((p[15]||'').split(',').filter(t=>t!=='AS').join(',')))}</td></tr>`).join('')+'</tbody>'};
+ seg('#hmseg',table);table();
+}
+function drawSparks(){
+ $$('.spot svg').forEach(el=>{if(!el.clientWidth)return;const W=el.clientWidth,H=el.clientHeight,m={t:12,r:10,b:20,l:30};
+  const n=el.dataset.n,yy=+el.dataset.y,S=P.filter(p=>p[0]===n).sort((a,b)=>a[1]-b[1]);
+  const s=d3.select(el);s.selectAll('*').remove();
+  const x=d3.scaleLinear([2015,2024],[m.l,W-m.r]),y=d3.scaleLinear([Math.min(60,d3.min(S,p=>p[5])-10),Math.max(190,d3.max(S,p=>p[5])+10)],[H-m.b,m.t]);
+  const mut=css('--mut'),line=css('--line');
+  s.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(100)).attr('y2',y(100)).attr('stroke',line).attr('stroke-dasharray','3 3');
+  s.append('text').attr('x',m.l-4).attr('y',y(100)+4).attr('text-anchor','end').attr('fill',mut).attr('font-size',10).attr('font-family',MONO).text('100');
+  [2015,2024].forEach(v=>s.append('text').attr('x',x(v)).attr('y',H-4).attr('text-anchor',v===2015?'start':'end').attr('fill',mut).attr('font-size',10).attr('font-family',MONO).text(v));
+  const d=d3.range(2015,2025).map(v=>{const p=S.find(q=>q[1]===v);return [v,p?p[5]:null,p]});
+  s.append('path').attr('d',d3.line().defined(q=>q[1]!=null).x(q=>x(q[0])).y(q=>y(q[1]))(d)).attr('fill','none').attr('stroke',css('--ss')).attr('stroke-width',1.8);
+  S.forEach(p=>{s.append('circle').attr('cx',x(p[1])).attr('cy',y(p[5])).attr('r',p[11]?4.5:3).attr('fill',p[11]?css('--asd'):css('--ss'))
+    .on('pointermove',e=>showTip(e,`${p[1]} · OPS+ <b>${p[5]}</b> · ${p[3]} PA<br>${esc(awText(p[15]))}`)).on('pointerleave',hideTip);
+   if(p[1]===yy)s.append('circle').attr('cx',x(p[1])).attr('cy',y(p[5])).attr('r',8).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.5)});
+ });
 }
 
 /* ---------- SIMULATOR ---------- */

@@ -5,8 +5,9 @@
 Interactive companion to our MIT 5742 group project (Price College of Business, University of Oklahoma, Prof. Heshan Sun): what makes an MLB All-Star? It uses 3,973 MLB hitter-seasons (2015–2024, 2020 excluded) to show which stats separate All-Stars and Silver Slugger winners from everyone else.
 
 **Tabs**
-- **Methodology**: data cleaning, predictors, class imbalance, model tuning, test-set metrics, confusion matrices, ROC curves
+- **Methodology**: Awards 101 (All-Star, Silver Slugger, MVP, Gold Glove, ROY), data cleaning, predictors, class imbalance, model tuning, test-set metrics, confusion matrices, ROC curves
 - **Findings**: award rate by OPS+ band, logistic-regression odds multipliers, decision-tree feature importance, the full depth-4 tree, and a scatter explorer for every season
+- **Hits & Misses**: the model's biggest snubs and surprises, with player spotlights and a top-15 table
 - **Simulator**: enter a stat line (or load any real season) and get each award's predicted chance, the decision-tree path, and the most similar real seasons
 - **Takeaways**: conclusions, the power-vs-patience finding, why precision is low, limitations, real-world uses, next steps and sources
 

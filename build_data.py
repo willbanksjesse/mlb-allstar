@@ -86,3 +86,15 @@ out['eda']={'cols':cols,'corr':cm.round(3).values.tolist(),
  'vif':{f:round(variance_inflation_factor(Xv.values,i+1),2) for i,f in enumerate(F)}}
 json.dump(out,open('data.json','w'),separators=(',',':'),default=float)
 print('eda added')
+
+# ---- Hits & misses: corrected All-Star chance + award strings per season ----
+m=out['models']['as']
+z=m['intercept']+sum(m['coef'][f]*d[f] for f in F)
+pc=1/(1+np.exp(-(z-m['shift'])))
+for p,v,a in zip(out['pts'],pc.values,d['Awards'].values):
+    p.append(round(float(v),4)); p.append(a)
+toks=[t.split('-')[0] for a in df['Awards'] for t in a.split(',') if t]
+import collections
+out['awardCounts']={k:sum(1 for a in df['Awards'] if any(t.split('-')[0]==k for t in a.split(','))) for k in ['AS','SS','MVP','GG','ROY']}
+json.dump(out,open('data.json','w'),separators=(',',':'),default=float)
+print(out['awardCounts'])
